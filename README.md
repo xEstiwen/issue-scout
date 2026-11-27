@@ -27,7 +27,7 @@ An issue is dropped when it has an assignee or a linked pull request that is ope
 | Signal | Points |
 |---|---|
 | label `good first issue` / `help wanted` / `bug` | +3 / +2 / +1 |
-| no comments / up to 3 comments / more than 8 | +2 / +1 / -1 |
+| no comments / up to 3 comments / more than 8 / more than 20 | +2 / +1 / -1 / -2 |
 | reactions (capped at 5) | +0.5 each |
 | updated in the last 90 days / over a year ago | +1 / -1 |
 | repository with 1k / 10k+ stars | +1 / +2 |

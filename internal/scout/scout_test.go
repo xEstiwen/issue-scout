@@ -143,6 +143,7 @@ func TestScore(t *testing.T) {
 		{"fresh good first issue", Issue{Labels: []string{"good first issue"}, Updated: now.Add(-24 * time.Hour)}, 3 + 2 + 1},
 		{"label match is case-insensitive", Issue{Labels: []string{"Help Wanted"}, Comments: 1, Updated: now.Add(-24 * time.Hour)}, 2 + 1 + 1},
 		{"long thread is penalised", Issue{Labels: []string{"bug"}, Comments: 20, Updated: now.Add(-24 * time.Hour)}, 1},
+		{"very long thread is penalised more", Issue{Labels: []string{"bug"}, Comments: 62, Updated: now.Add(-24 * time.Hour)}, 0},
 		{"stale", Issue{Labels: []string{"bug"}, Comments: 5, Updated: now.Add(-400 * 24 * time.Hour)}, 0},
 		{"reactions are capped", Issue{Reactions: 50, Comments: 5, Updated: now.Add(-200 * 24 * time.Hour)}, 2.5},
 		{"big repo adds reach", Issue{Stars: 10000, Comments: 5, Updated: now.Add(-200 * 24 * time.Hour)}, 2},

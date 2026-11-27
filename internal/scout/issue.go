@@ -151,6 +151,8 @@ func Score(is *Issue, now time.Time) {
 		add(2, "no discussion yet")
 	case is.Comments <= 3:
 		add(1, "little discussion")
+	case is.Comments > 20:
+		add(-2, "very long thread")
 	case is.Comments > 8:
 		add(-1, "long thread")
 	}
