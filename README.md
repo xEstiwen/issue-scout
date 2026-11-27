@@ -1,0 +1,85 @@
+# scout
+
+Find open-source issues that are realistic to pick up.
+
+`scout` looks at a list of repositories and ranks open issues that are unassigned and have no pull request attached, so you do not spend an evening on something that someone else is already fixing.
+
+```
+$ scout -repos "getsops/sops,FiloSottile/age" -min-score 4
+SCORE  REPO          ISSUE  COMMENTS  TITLE
+6.5    getsops/sops  #1414  0         sops 3.8.1 (latest) encrypted files are not working in kubernetes clu…
+5.0    getsops/sops  #438   0         Implement support for JSON Pointer (RFC 6901) in "sops --set"
+4.5    getsops/sops  #442   2         'updatekeys' unnecessarily reencrypts the data key with all master ke…
+```
+
+## Why it exists
+
+Searching GitHub issue by issue through the search API trips the secondary rate limit quickly. Popular `help wanted` issues also tend to collect several competing pull requests within days. `scout` addresses both:
+
+- one GraphQL request covers several repositories and labels, and returns the linked pull requests of every issue in the same response
+- requests are spaced, `Retry-After` and the rate-limit reset time are honoured, and a wait longer than `-max-wait` is reported instead of silently blocking
+- responses are cached on disk, so a second run costs nothing
+
+## What counts as a candidate
+
+An issue is dropped when it has an assignee or a linked pull request that is open or merged. Everything else is scored:
+
+| Signal | Points |
+|---|---|
+| label `good first issue` / `help wanted` / `bug` | +3 / +2 / +1 |
+| no comments / up to 3 comments / more than 8 | +2 / +1 / -1 |
+| reactions (capped at 5) | +0.5 each |
+| updated in the last 90 days / over a year ago | +1 / -1 |
+| repository with 1k / 10k+ stars | +1 / +2 |
+| each earlier pull request that was closed unmerged | -1.5 |
+
+The score is a way to sort, not a verdict. Read the issue before committing to it, and reproduce it first. Every result carries the reasons behind its score in the JSON output.
+
+## Build
+
+```bash
+git clone https://github.com/xEstiwen/issue-scout.git
+cd issue-scout
+go build -o scout ./cmd/scout
+```
+
+A token is read from `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`. Public data only, no scopes are needed.
+
+## Usage
+
+```bash
+scout -repos "owner/name,owner/other"
+scout -f repos.txt -format json
+scout -f repos.txt -labels "good first issue,documentation" -min-score 5
+```
+
+`repos.txt` holds one `owner/name` per line; `#` starts a comment.
+
+| Flag | Default | |
+|---|---|---|
+| `-repos`, `-f` | | repositories, comma separated or from a file |
+| `-labels` | `good first issue,help wanted,bug` | an issue needs at least one |
+| `-min-score` | `3` | hide anything below |
+| `-limit` | `25` | rows to print, `0` for all |
+| `-format` | `table` | `table` or `json` |
+| `-batch` | `3` | repositories per request |
+| `-interval` | `1s` | minimum time between requests |
+| `-max-wait` | `5m` | longest rate-limit pause to sit through |
+| `-cache-dir`, `-ttl` | user cache dir, `6h` | set `-cache-dir ""` to disable |
+
+## Limits
+
+- A pull request is only detected when it references the issue (closing keyword, mention, or manual link). A fix that never mentions the issue is invisible.
+- Only the first 30 issues per repository and label are fetched, newest activity first.
+- Scoring reflects my own preferences and is easy to change in `internal/scout/issue.go`.
+
+## Development
+
+```bash
+go test ./...
+golangci-lint run
+```
+
+## License
+
+MIT

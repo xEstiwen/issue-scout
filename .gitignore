@@ -1,0 +1,4 @@
+scout
+scout.exe
+*.out
+.cache/
