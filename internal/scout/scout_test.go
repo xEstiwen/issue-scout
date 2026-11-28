@@ -311,3 +311,84 @@ func TestWriters(t *testing.T) {
 		t.Fatalf("round trip: %v, %d issues", err, len(back))
 	}
 }
+
+func withCommentNodes(nodes ...[2]string) func(*map[string]any) {
+	return func(n *map[string]any) {
+		var list []map[string]string
+		for _, c := range nodes {
+			list = append(list, map[string]string{"authorAssociation": c[0], "body": c[1]})
+		}
+		(*n)["comments"] = map[string]any{"totalCount": len(list), "nodes": list}
+	}
+}
+
+func collectOne(t *testing.T, n map[string]any) Issue {
+	t.Helper()
+	got, err := Collect(map[string]json.RawMessage{"a0l0": repo("o/r", 5000, false, n)}, now)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("collect: %v %+v", err, got)
+	}
+	return got[0]
+}
+
+func TestClaimedIssuesAreDetected(t *testing.T) {
+	claims := []string{
+		"I'd like to take this one if no one else is on it.",
+		"Hi! I'll take this.",
+		"Can I work on this?",
+		"I'm working on it",
+		"I'd like to pick this up, want to check the approach first",
+		"Happy to send a PR for this",
+		"Please assign this to me",
+		"I can pick this up next week",
+	}
+	for _, body := range claims {
+		is := collectOne(t, node(1, withCommentNodes([2]string{"NONE", body})))
+		if !is.Claimed {
+			t.Errorf("not detected as claimed: %q", body)
+		}
+	}
+	for _, body := range []string{"Thanks, this also happens on Linux.", "I could reproduce it on 1.2", "Any update on this?"} {
+		if is := collectOne(t, node(1, withCommentNodes([2]string{"NONE", body}))); is.Claimed {
+			t.Errorf("false claim detected: %q", body)
+		}
+	}
+}
+
+func TestDeclinedOnlyCountsFromPeopleWithHistory(t *testing.T) {
+	text := "This is intentional, the supplier is applied to every package."
+	for _, assoc := range []string{"OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR"} {
+		if is := collectOne(t, node(1, withCommentNodes([2]string{assoc, text}))); !is.Declined {
+			t.Errorf("%s comment was not treated as a decline", assoc)
+		}
+	}
+	for _, assoc := range []string{"NONE", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"} {
+		if is := collectOne(t, node(1, withCommentNodes([2]string{assoc, text}))); is.Declined {
+			t.Errorf("%s comment has no history in the project and must not count as a decline", assoc)
+		}
+	}
+	for _, body := range []string{"Working as designed.", "this is by design", "Not a bug, sorry", "wontfix", "expected behavior"} {
+		if is := collectOne(t, node(1, withCommentNodes([2]string{"MEMBER", body}))); !is.Declined {
+			t.Errorf("decline phrase not detected: %q", body)
+		}
+	}
+}
+
+func TestClaimAndDeclinePenaltiesAreVisible(t *testing.T) {
+	plain := collectOne(t, node(1))
+	claimed := collectOne(t, node(1, withCommentNodes([2]string{"NONE", "I'll take this"})))
+	declined := collectOne(t, node(1, withCommentNodes([2]string{"MEMBER", "This is intentional"})))
+	if claimed.Score >= plain.Score-3 || declined.Score >= plain.Score-4 {
+		t.Errorf("scores plain=%v claimed=%v declined=%v", plain.Score, claimed.Score, declined.Score)
+	}
+	if !strings.Contains(strings.Join(claimed.Why, "|"), "offered to take") || !strings.Contains(strings.Join(declined.Why, "|"), "intentional") {
+		t.Errorf("reasons missing: %v %v", claimed.Why, declined.Why)
+	}
+}
+
+func TestQueryAsksForRecentComments(t *testing.T) {
+	q := BuildQuery([]string{"a/b"}, []string{"bug"}, 10)
+	if !strings.Contains(q, "comments(last: 10)") || !strings.Contains(q, "authorAssociation") {
+		t.Error("query does not request comment bodies and author association")
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -20,6 +21,8 @@ type Issue struct {
 	Created   time.Time `json:"created"`
 	Updated   time.Time `json:"updated"`
 	ClosedPRs int       `json:"closed_prs"`
+	Claimed   bool      `json:"claimed"`
+	Declined  bool      `json:"declined"`
 	Score     float64   `json:"score"`
 	Why       []string  `json:"why"`
 }
@@ -40,12 +43,18 @@ type prRef struct {
 }
 
 type issueNode struct {
-	Number    int                      `json:"number"`
-	Title     string                   `json:"title"`
-	URL       string                   `json:"url"`
-	CreatedAt time.Time                `json:"createdAt"`
-	UpdatedAt time.Time                `json:"updatedAt"`
-	Comments  struct{ TotalCount int } `json:"comments"`
+	Number    int       `json:"number"`
+	Title     string    `json:"title"`
+	URL       string    `json:"url"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	Comments  struct {
+		TotalCount int `json:"totalCount"`
+		Nodes      []struct {
+			Body              string `json:"body"`
+			AuthorAssociation string `json:"authorAssociation"`
+		} `json:"nodes"`
+	} `json:"comments"`
 	Reactions struct{ TotalCount int } `json:"reactions"`
 	Assignees struct{ TotalCount int } `json:"assignees"`
 	Labels    struct {
@@ -124,10 +133,31 @@ func candidate(r repoNode, n issueNode) (*Issue, bool) {
 		Updated:   n.UpdatedAt,
 		ClosedPRs: closed,
 	}
+	is.Claimed, is.Declined = readComments(n)
 	for _, l := range n.Labels.Nodes {
 		is.Labels = append(is.Labels, l.Name)
 	}
 	return is, true
+}
+
+var (
+	claimRe   = regexp.MustCompile(`(?i)\b(i'?ll take|i will take|i'?d like to (take|pick|work|tackle|fix|contribute)|i can (take|pick|work on)|i'?m (working|going to work) on|working on (this|it)|can i (take|work on|pick)|may i (take|work)|assign (this )?to me|pick(ing)? (this|it) up|(happy|glad) to (send|open|submit) a pr|let me (take|work))`)
+	declineRe = regexp.MustCompile(`(?i)(intentional|by design|working as (intended|designed)|expected behaviou?r|won'?t ?fix|not a bug|as designed)`)
+)
+
+func readComments(n issueNode) (claimed, declined bool) {
+	for _, c := range n.Comments.Nodes {
+		if claimRe.MatchString(c.Body) {
+			claimed = true
+		}
+		switch c.AuthorAssociation {
+		case "OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR":
+			if declineRe.MatchString(c.Body) {
+				declined = true
+			}
+		}
+	}
+	return claimed, declined
 }
 
 func Score(is *Issue, now time.Time) {
@@ -168,6 +198,12 @@ func Score(is *Issue, now time.Time) {
 	}
 	if is.Stars >= 100 {
 		add(math.Min(2, math.Log10(float64(is.Stars))-2), "repository reach")
+	}
+	if is.Claimed {
+		add(-4, "someone already offered to take it")
+	}
+	if is.Declined {
+		add(-5, "a maintainer called it intentional")
 	}
 	if is.ClosedPRs > 0 {
 		add(-1.5*float64(is.ClosedPRs), "earlier PR attempts were closed")

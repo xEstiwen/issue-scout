@@ -29,7 +29,7 @@ func ValidateLabel(s string) error {
 
 const issueFields = `nodes {
   number title url createdAt updatedAt
-  comments { totalCount }
+  comments(last: 10) { totalCount nodes { body authorAssociation } }
   reactions { totalCount }
   assignees { totalCount }
   labels(first: 10) { nodes { name } }

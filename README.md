@@ -32,6 +32,8 @@ An issue is dropped when it has an assignee or a linked pull request that is ope
 | updated in the last 90 days / over a year ago | +1 / -1 |
 | repository with 1k / 10k+ stars | +1 / +2 |
 | each earlier pull request that was closed unmerged | -1.5 |
+| a comment offers to take the issue | -4 |
+| someone with project history calls it intentional | -5 |
 
 The score is a way to sort, not a verdict. Read the issue before committing to it, and reproduce it first. Every result carries the reasons behind its score in the JSON output.
 
@@ -69,6 +71,7 @@ scout -f repos.txt -labels "good first issue,documentation" -min-score 5
 
 ## Limits
 
+- Comments are read with simple phrase matching. "I'll take this" or "happy to send a PR" marks an issue as claimed, and "intentional" or "by design" from someone with a history in the project (owner, member, collaborator or contributor) marks it as declined. GitHub reports some maintainers only as contributors, so the contributor level is included. Both are hints, read the thread.
 - A pull request is only detected when it references the issue (closing keyword, mention, or manual link). A fix that never mentions the issue is invisible.
 - Only the first 30 issues per repository and label are fetched, newest activity first.
 - Scoring reflects my own preferences and is easy to change in `internal/scout/issue.go`.
