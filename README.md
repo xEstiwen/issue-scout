@@ -12,6 +12,16 @@ SCORE  REPO          ISSUE  COMMENTS  TITLE
 4.5    getsops/sops  #442   2         'updatekeys' unnecessarily reencrypts the data key with all master ke…
 ```
 
+## Useful if you
+
+- want to contribute to a project but keep landing on issues that already have a pull request
+- need a repeatable way to shortlist issues across a set of repositories
+- ran into GitHub's secondary rate limit while searching issue by issue
+
+## Intent
+
+`scout` narrows a list down, it does not choose for you. It only reads, it never comments, assigns or opens anything, and it will not tell you whether an issue is a good idea.
+
 ## Why it exists
 
 Searching GitHub issue by issue through the search API trips the secondary rate limit quickly. Popular `help wanted` issues also tend to collect several competing pull requests within days. `scout` addresses both:
@@ -82,6 +92,10 @@ scout -f repos.txt -labels "good first issue,documentation" -min-score 5
 go test ./...
 golangci-lint run
 ```
+
+## Contributing
+
+Bug reports and pull requests are welcome. For anything bigger than a fix, open an issue first so we can agree on the direction. Run `go test ./...` and `golangci-lint run` before sending a change, and add a test for the behaviour you touched.
 
 ## License
 
