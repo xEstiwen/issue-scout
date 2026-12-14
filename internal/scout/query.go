@@ -28,7 +28,7 @@ func ValidateLabel(s string) error {
 }
 
 const issueFields = `nodes {
-  number title url createdAt updatedAt
+  number title body url createdAt updatedAt
   comments(last: 10) { totalCount nodes { body authorAssociation } }
   reactions { totalCount }
   assignees { totalCount }

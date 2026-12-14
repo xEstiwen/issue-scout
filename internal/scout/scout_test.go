@@ -34,6 +34,10 @@ func node(number int, opts ...func(*map[string]any)) map[string]any {
 
 func withAssignee(n *map[string]any) { (*n)["assignees"] = map[string]int{"totalCount": 1} }
 
+func withBody(body string) func(*map[string]any) {
+	return func(n *map[string]any) { (*n)["body"] = body }
+}
+
 func withComments(c int) func(*map[string]any) {
 	return func(n *map[string]any) { (*n)["comments"] = map[string]int{"totalCount": c} }
 }
@@ -355,6 +359,24 @@ func TestClaimedIssuesAreDetected(t *testing.T) {
 	}
 	for _, body := range []string{"Thanks, this also happens on Linux.", "I could reproduce it on 1.2", "Any update on this?", "can someone help with this?"} {
 		if is := collectOne(t, node(1, withCommentNodes([2]string{"NONE", body}))); is.Claimed {
+			t.Errorf("false claim detected: %q", body)
+		}
+	}
+}
+
+func TestFixAnnouncedInIssueBodyIsAClaim(t *testing.T) {
+	for _, body := range []string{
+		"With v4.3.2 the command instead attempts a request. I am working on a small fix for Helm 4.",
+		"I'm working on a fix.",
+		"I'll send a PR shortly.",
+	} {
+		if is := collectOne(t, node(1, withBody(body))); !is.Claimed {
+			t.Errorf("not detected as claimed: %q", body)
+		}
+	}
+	// Reporters describe their setup in the body; only an announced fix counts.
+	for _, body := range []string{"I'm working on a monorepo with 40 modules.", "It stopped working on it after the upgrade."} {
+		if is := collectOne(t, node(1, withBody(body))); is.Claimed {
 			t.Errorf("false claim detected: %q", body)
 		}
 	}

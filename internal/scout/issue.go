@@ -45,6 +45,7 @@ type prRef struct {
 type issueNode struct {
 	Number    int       `json:"number"`
 	Title     string    `json:"title"`
+	Body      string    `json:"body"`
 	URL       string    `json:"url"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -143,9 +144,14 @@ func candidate(r repoNode, n issueNode) (*Issue, bool) {
 var (
 	claimRe   = regexp.MustCompile(`(?i)\b(i'?ll take|i will take|i'?d like to (take|pick|work|tackle|fix|contribute)|i can (take|pick|work on|help with (this|it))|i'?m (working|going to work) on|working on (this|it)|can i (take|work on|pick)|may i (take|work)|assign (this )?to me|pick(ing)? (this|it) up|(happy|glad) to (send|open|submit) a pr|let me (take|work))`)
 	declineRe = regexp.MustCompile(`(?i)(intentional|by design|working as (intended|designed)|expected behaviou?r|won'?t ?fix|not a bug|as designed)`)
+
+	// A body describes the reporter's setup ("I'm working on a monorepo"), so
+	// only an announced fix counts there.
+	fixRe = regexp.MustCompile(`(?i)\b(i'?m|i am|i'?ll|i will) (working on|preparing|sending|send|opening|open|submitting|submit) (a |the )?(small |quick )?(fix|patch|pr|pull request)\b`)
 )
 
 func readComments(n issueNode) (claimed, declined bool) {
+	claimed = fixRe.MatchString(n.Body)
 	for _, c := range n.Comments.Nodes {
 		if claimRe.MatchString(c.Body) {
 			claimed = true

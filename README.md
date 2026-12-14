@@ -42,7 +42,7 @@ An issue is dropped when it has an assignee or a linked pull request that is ope
 | updated in the last 90 days / over a year ago | +1 / -1 |
 | repository with 1k / 10k+ stars | +1 / +2 |
 | each earlier pull request that was closed unmerged | -1.5 |
-| a comment offers to take the issue | -4 |
+| a comment offers to take the issue, or the issue says a fix is on the way | -4 |
 | someone with project history calls it intentional | -5 |
 
 The score is a way to sort, not a verdict. Read the issue before committing to it, and reproduce it first. Every result carries the reasons behind its score in the JSON output.
