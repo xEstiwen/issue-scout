@@ -141,7 +141,7 @@ func candidate(r repoNode, n issueNode) (*Issue, bool) {
 }
 
 var (
-	claimRe   = regexp.MustCompile(`(?i)\b(i'?ll take|i will take|i'?d like to (take|pick|work|tackle|fix|contribute)|i can (take|pick|work on)|i'?m (working|going to work) on|working on (this|it)|can i (take|work on|pick)|may i (take|work)|assign (this )?to me|pick(ing)? (this|it) up|(happy|glad) to (send|open|submit) a pr|let me (take|work))`)
+	claimRe   = regexp.MustCompile(`(?i)\b(i'?ll take|i will take|i'?d like to (take|pick|work|tackle|fix|contribute)|i can (take|pick|work on|help with (this|it))|i'?m (working|going to work) on|working on (this|it)|can i (take|work on|pick)|may i (take|work)|assign (this )?to me|pick(ing)? (this|it) up|(happy|glad) to (send|open|submit) a pr|let me (take|work))`)
 	declineRe = regexp.MustCompile(`(?i)(intentional|by design|working as (intended|designed)|expected behaviou?r|won'?t ?fix|not a bug|as designed)`)
 )
 

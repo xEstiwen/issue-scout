@@ -341,6 +341,11 @@ func TestClaimedIssuesAreDetected(t *testing.T) {
 		"Happy to send a PR for this",
 		"Please assign this to me",
 		"I can pick this up next week",
+		"Hi @pjbgf, I can help with this if no one has started working on a fix yet",
+		"I can help with this",
+		"I can work on this",
+		"happy to pick this up",
+		"I'd like to work on this",
 	}
 	for _, body := range claims {
 		is := collectOne(t, node(1, withCommentNodes([2]string{"NONE", body})))
@@ -348,7 +353,7 @@ func TestClaimedIssuesAreDetected(t *testing.T) {
 			t.Errorf("not detected as claimed: %q", body)
 		}
 	}
-	for _, body := range []string{"Thanks, this also happens on Linux.", "I could reproduce it on 1.2", "Any update on this?"} {
+	for _, body := range []string{"Thanks, this also happens on Linux.", "I could reproduce it on 1.2", "Any update on this?", "can someone help with this?"} {
 		if is := collectOne(t, node(1, withCommentNodes([2]string{"NONE", body}))); is.Claimed {
 			t.Errorf("false claim detected: %q", body)
 		}
